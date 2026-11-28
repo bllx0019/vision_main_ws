@@ -479,3 +479,24 @@ rosbag play --clock -r 0.4 bag/red_4.bag
 - 提交前审计和待办：[`docs/SUBMISSION_AUDIT.md`](docs/SUBMISSION_AUDIT.md)
 - 提交与录制操作手册：[`docs/SUBMISSION_GUIDE.md`](docs/SUBMISSION_GUIDE.md)
 - TF 旋转和滞后分析：[`docs/tf_rotation_lag_solution.md`](docs/tf_rotation_lag_solution.md)
+
+## 参考与致谢
+
+这个项目的算法、工程实现和 README 组织方式参考过下面这些开源项目。当前主链路仍然以单装甲板 8D EKF 为主，没有直接搬用完整的整车模型。
+
+### 算法与工程参考
+
+| 项目 | 仓库 | 参考内容 |
+| --- | --- | --- |
+| 同济大学 SuperPower `sp_vision_25` | [GitHub](https://github.com/TongjiSuperPower/sp_vision_25) | 全车 `Target` 状态、四装甲板投影与按板号匹配、预测时选择目标板的思路。早期建模按它的状态结构做过推导；当前主链路保留的是简化后的单装甲板 8D EKF，没有直接使用其 11 维整车状态。README 的章节组织也参考了该项目的开源项目页，正文没有复制。 |
+| WUST-RM `awakening` | [状态估计文档](https://github.com/WUST-RM/awakening/blob/main/docs/algorithm/estimation.md) | “同一辆车的多块装甲板不是独立目标，而是同一刚体的多个观测面”这一思路；用它解释多板观测、半径差和高度差为什么不能按独立目标处理。当前代码没有实现它的完整模型。 |
+| 深圳大学 `RP_Infantry_Plus` | [GitHub](https://github.com/yarkable/RP_Infantry_Plus) | 传统视觉的工程链路：颜色/灰度通道、灯条提取、灯条配对和 PnP 角度解算；HSV 链路的参数取舍和调参顺序参考了这套做法。 |
+| 天津理工 `tup-vision` | [GitHub](https://github.com/tup-robomaster/tup-vision-2023-based) | 跟踪状态机（Tracking / Predicting / Lost / TempLost）和匹配失败后重置的思路；当前 EKF 的丢失预测和重置逻辑是简化版，没有照搬 Singer 模型。 |
+
+更细的建模对照、状态量差异和“为什么没有直接上整车模型”记在归档的建模笔记里；这份 README 只保留和当前代码有关的结论，避免把实验阶段的方案写成已经落地的实现。
+
+### 运行依赖
+
+除算法参考外，运行依赖主要是 ROS Noetic、OpenCV 4.2、OpenCV 5.1，以及 ROS 的 `cv_bridge`、`image_transport`、`nodelet`、`pluginlib`、`tf2`、`rviz` 和 `dynamic_reconfigure`。这些依赖都是各自项目的开源软件，许可证以各自仓库为准；本仓库不转载它们的源码。
+
+其中 OpenCV 4.2 用于 HSV 链路和 ROS 自带组件，OpenCV 5.1 只给 YOLO 检测节点使用。两套 OpenCV 的 ABI 不同，不能在同一进程里混用，这也是 nodelet 版本要拆 manager 的原因。
