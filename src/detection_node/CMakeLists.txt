@@ -240,8 +240,8 @@ include_directories(
 # catkin_add_nosetests(test)
 
 # active chains: detection_hsv + solution and detection_yolo + solution_yolo.
-# Experimental whole-car modeling and its baseline are kept under src/draft/,
-# cfg/draft/ and launch/draft/ and are intentionally not active targets.
+# Experimental whole-car modeling and its baseline are kept under src/deprecated/,
+# cfg/deprecated/ and launch/deprecated/ and are intentionally not active targets.
 add_executable(detection_hsv src/detection_hsv.cpp)
 add_executable(solution src/solution.cpp)
 add_executable(detection_yolo src/detection_yolo.cpp)
