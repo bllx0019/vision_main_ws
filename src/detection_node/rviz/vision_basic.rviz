@@ -1,0 +1,84 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+  - Class: rviz/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz/TF
+      Name: TF
+      Enabled: true
+      Marker Scale: 0.3
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+      Frame Timeout: 15
+      Update Interval: 0
+      Frame: All Enabled
+    - Class: rviz/Image
+      Name: solution_debug
+      Enabled: true
+      Image Topic: /hk_camera/image_pre_debug
+      Transport Hint: raw
+      Queue Size: 1
+    - Class: rviz/Image
+      Name: yolo_debug
+      Enabled: true
+      Image Topic: /hk_camera/image_yolo_debug
+      Transport Hint: raw
+      Queue Size: 1
+    - Class: rviz/Image
+      Name: ft_debug
+      Enabled: true
+      Image Topic: /ft/debug/image
+      Transport Hint: raw
+      Queue Size: 1
+    - Class: rviz/Marker
+      Name: ft_prediction
+      Enabled: true
+      Marker Topic: /ft/debug/marker
+      Queue Size: 100
+    - Class: rviz/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 0.5
+      Color: 160; 160; 164
+      Line Style: Lines
+      Line Width: 0.03
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Plane: XY
+      Reference Frame: <Fixed Frame>
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz/Interact
+    - Class: rviz/MoveCamera
+    - Class: rviz/Select
+    - Class: rviz/Measure
+  Value: true
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 2
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 1
+      Name: Current View
+      Pitch: 0.4
+      Target Frame: <Fixed Frame>
+      Yaw: 0.8
+    Saved: ~
+Window Geometry:
+  Height: 900
+  Width: 1600
+  X: 60
+  Y: 60

@@ -1,0 +1,43 @@
+<launch>
+  <!--
+    HSV 一键: detection_hsv + solution + /ft + RViz
+
+    话题:
+      /ft/detection, /ft/debug/image, /ft/track, /ft/target
+      camera -> armor_<id> TF
+      /hk_camera/image_pre_debug (或 <camera_ns>/image_pre_debug)
+
+    YOLO 是另一条:
+      roslaunch detection_node vision_yolo.launch
+
+    用法 (实车):
+      roslaunch detection_node vision_basic.launch use_blue:=false
+
+    用法 (相机话题在 /hk_camera_ca 下的 bag):
+      roslaunch detection_node vision_basic.launch \
+        use_sim_time:=true camera_ns:=/hk_camera_ca use_blue:=false
+
+    无界面 (不起 RViz):
+      roslaunch detection_node vision_basic.launch rviz:=false
+
+    别和 YOLO 链一起起
+  -->
+  <arg name="use_sim_time" default="false"/>
+  <arg name="use_blue" default="false"/>
+  <arg name="camera_ns" default="/hk_camera"/>
+  <arg name="debug_image" default="$(arg camera_ns)/image_pre_debug"/>
+  <arg name="publish_ft" default="true"/>
+  <arg name="rviz" default="true"/>
+
+  <include file="$(find detection_node)/launch/solution_debug.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="use_blue"     value="$(arg use_blue)"/>
+    <arg name="camera_ns"    value="$(arg camera_ns)"/>
+    <arg name="debug_image"  value="$(arg debug_image)"/>
+    <arg name="publish_ft"   value="$(arg publish_ft)"/>
+  </include>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find detection_node)/rviz/vision_basic.rviz"
+        if="$(arg rviz)"/>
+</launch>

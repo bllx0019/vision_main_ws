@@ -1,0 +1,58 @@
+<launch>
+  <!--
+    检测后端二选一, 一个参数切
+
+      tradition  detection_hsv + solution       (HSV 灯条)
+      nn         detection_yolo + solution_yolo (ONNX 关键点模型)
+
+    两条分支发同一套 /ft:
+      /ft/detection, /ft/debug/image, /ft/track, /ft/target,
+      /ft/debug/marker 和 camera -> armor_<id> TF
+
+    用法:
+      roslaunch detection_node vision_exam.launch mode:=tradition use_blue:=false
+      roslaunch detection_node vision_exam.launch mode:=nn use_blue:=false
+      roslaunch detection_node vision_exam.launch \
+        mode:=nn use_sim_time:=true camera_ns:=/hk_camera_ca use_blue:=false
+
+    两个分支别同时起
+    都写 /detection_node/armor_detection、TF 和 /ft/*
+  -->
+  <arg name="mode" default="tradition"/>
+  <arg name="use_sim_time" default="false"/>
+  <arg name="use_blue" default="false"/>
+  <arg name="camera_ns" default="/hk_camera"/>
+  <arg name="publish_ft" default="true"/>
+  <arg name="pre_debug_enable" default="true"/>
+  <arg name="pre_debug_fps" default="30"/>
+  <arg name="model_path"
+       default="$(find detection_node)/../../model/armor_fp32.onnx"/>
+  <arg name="rviz" default="true"/>
+
+  <group if="$(eval arg('mode') == 'tradition')">
+    <include file="$(find detection_node)/launch/solution_debug.launch">
+      <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+      <arg name="use_blue" value="$(arg use_blue)"/>
+      <arg name="camera_ns" value="$(arg camera_ns)"/>
+      <arg name="publish_ft" value="$(arg publish_ft)"/>
+      <arg name="pre_debug_enable" value="$(arg pre_debug_enable)"/>
+      <arg name="pre_debug_fps" value="$(arg pre_debug_fps)"/>
+    </include>
+  </group>
+
+  <group if="$(eval arg('mode') == 'nn')">
+    <include file="$(find detection_node)/launch/yolo_debug.launch">
+      <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+      <arg name="use_blue" value="$(arg use_blue)"/>
+      <arg name="camera_ns" value="$(arg camera_ns)"/>
+      <arg name="publish_ft" value="$(arg publish_ft)"/>
+      <arg name="pre_debug_enable" value="$(arg pre_debug_enable)"/>
+      <arg name="pre_debug_fps" value="$(arg pre_debug_fps)"/>
+      <arg name="model_path" value="$(arg model_path)"/>
+    </include>
+  </group>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find detection_node)/rviz/vision_basic.rviz"
+        if="$(arg rviz)"/>
+</launch>

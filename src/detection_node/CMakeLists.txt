@@ -10,14 +10,41 @@ project(detection_node)
 find_package(catkin REQUIRED COMPONENTS
   cv_bridge
   dynamic_reconfigure
+  geometry_msgs
   image_transport
+  message_generation
+  nodelet
+  pluginlib
   roscpp
   sensor_msgs
+  std_msgs
+  tf2
+  tf2_ros
+  visualization_msgs
 )
 
-## rqt_reconfigure 用的动态参数：cfg/detection.cfg -> detection_node/detectionConfig.h
+## dynamic_reconfigure parameters: cfg/detection.cfg -> detection_node/detectionConfig.h
 generate_dynamic_reconfigure_options(
   cfg/detection.cfg
+)
+
+## custom messages for detection_hsv output
+add_message_files(
+  FILES
+  LightBar.msg
+  Armor.msg
+  BarPair.msg
+  ArmorDetection.msg
+  FtArmor.msg
+  FtDetection.msg
+  FtTrack.msg
+  FtTarget.msg
+)
+
+generate_messages(
+  DEPENDENCIES
+  std_msgs
+  geometry_msgs
 )
 
 ## System dependencies are found with CMake's conventions
@@ -110,9 +137,9 @@ generate_dynamic_reconfigure_options(
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
+  CATKIN_DEPENDS geometry_msgs message_runtime nodelet pluginlib std_msgs
 #  INCLUDE_DIRS include
 #  LIBRARIES detection_node
-#  CATKIN_DEPENDS cv_bridge image_transport roscpp sensor_msgs
 #  DEPENDS system_lib
 )
 
@@ -123,7 +150,7 @@ catkin_package(
 ## Specify additional locations of header files
 ## Your package locations should be listed before other locations
 include_directories(
-# include
+  include
   ${catkin_INCLUDE_DIRS}
 )
 
@@ -212,22 +239,128 @@ include_directories(
 ## Add folders to be run by python nosetests
 # catkin_add_nosetests(test)
 
-add_executable(detection_node_red src/detection_hsv_red.cpp)
+# active chains: detection_hsv + solution and detection_yolo + solution_yolo.
+# Experimental whole-car modeling and its baseline are kept under src/draft/,
+# cfg/draft/ and launch/draft/ and are intentionally not active targets.
 add_executable(detection_hsv src/detection_hsv.cpp)
+add_executable(solution src/solution.cpp)
+add_executable(detection_yolo src/detection_yolo.cpp)
+add_executable(solution_yolo src/solution_yolo.cpp)
 
-
-# 动态参数的头文件是生成出来的，必须等 generate_dynamic_reconfigure_options 跑完
-add_dependencies(detection_node_red ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+# generated parameter header must exist before the nodes are linked
 add_dependencies(detection_hsv ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
-
-
-target_link_libraries(detection_node_red
-  ${catkin_LIBRARIES}
-  ${OpenCV_LIBS}
-)
+add_dependencies(solution ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(detection_yolo ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(solution_yolo ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 target_link_libraries(detection_hsv
   ${catkin_LIBRARIES}
   ${OpenCV_LIBS}
+)
+
+target_link_libraries(solution
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBS}
+)
+
+# detection_yolo needs a newer OpenCV DNN than Noetic's system 4.2.
+# Install OpenCV 4.13 under /opt/opencv-4.13 and keep the ROS/cv_bridge
+# stack on its original 4.2 ABI.
+set(YOLO_OPENCV_ROOT "/opt/opencv-5.1" CACHE PATH "OpenCV 5.1 install prefix for detection_yolo")
+if(EXISTS "${YOLO_OPENCV_ROOT}/lib/libopencv_dnn.so" AND
+   EXISTS "${YOLO_OPENCV_ROOT}/include/opencv5")
+  target_include_directories(detection_yolo BEFORE PRIVATE
+    "${YOLO_OPENCV_ROOT}/include/opencv5")
+  target_link_libraries(detection_yolo
+    ${roscpp_LIBRARIES}
+    ${roslib_LIBRARIES}
+    ${sensor_msgs_LIBRARIES}
+    ${std_msgs_LIBRARIES}
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_dnn.so"
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_imgcodecs.so"
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_imgproc.so"
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_core.so"
+  )
+  set_target_properties(detection_yolo PROPERTIES
+    BUILD_RPATH "${YOLO_OPENCV_ROOT}/lib"
+    INSTALL_RPATH "${YOLO_OPENCV_ROOT}/lib")
+else()
+  target_link_libraries(detection_yolo
+    ${catkin_LIBRARIES}
+    ${OpenCV_LIBS}
+  )
+endif()
+
+target_link_libraries(solution_yolo
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBS}
+)
+
+# nodelet plugins: four separate libraries keep the YOLO OpenCV 5.1 ABI
+# away from the cv_bridge/OpenCV 4.2 libraries used by the HSV chain.
+add_library(detection_hsv_nodelet src/nodelets/detection_hsv_nodelet.cpp)
+add_library(solution_nodelet src/nodelets/solution_nodelet.cpp)
+add_library(detection_yolo_nodelet src/nodelets/detection_yolo_nodelet.cpp)
+add_library(solution_yolo_nodelet src/nodelets/solution_yolo_nodelet.cpp)
+
+add_dependencies(detection_hsv_nodelet ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(solution_nodelet ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(detection_yolo_nodelet ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(solution_yolo_nodelet ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
+target_link_libraries(detection_hsv_nodelet
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBS}
+)
+target_link_libraries(solution_nodelet
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBS}
+)
+target_link_libraries(solution_yolo_nodelet
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBS}
+)
+
+if(EXISTS "${YOLO_OPENCV_ROOT}/lib/libopencv_dnn.so" AND
+   EXISTS "${YOLO_OPENCV_ROOT}/include/opencv5")
+  target_include_directories(detection_yolo_nodelet BEFORE PRIVATE
+    "${YOLO_OPENCV_ROOT}/include/opencv5")
+  target_link_libraries(detection_yolo_nodelet
+    ${nodelet_LIBRARIES}
+    ${pluginlib_LIBRARIES}
+    ${roscpp_LIBRARIES}
+    ${roslib_LIBRARIES}
+    ${sensor_msgs_LIBRARIES}
+    ${std_msgs_LIBRARIES}
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_dnn.so"
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_imgcodecs.so"
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_imgproc.so"
+    "${YOLO_OPENCV_ROOT}/lib/libopencv_core.so"
+  )
+  set_target_properties(detection_yolo_nodelet PROPERTIES
+    BUILD_RPATH "${YOLO_OPENCV_ROOT}/lib"
+    INSTALL_RPATH "${YOLO_OPENCV_ROOT}/lib")
+else()
+  target_link_libraries(detection_yolo_nodelet
+    ${catkin_LIBRARIES}
+    ${OpenCV_LIBS}
+  )
+endif()
+
+install(TARGETS detection_hsv solution detection_yolo solution_yolo
+  RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+install(TARGETS detection_hsv_nodelet solution_nodelet detection_yolo_nodelet solution_yolo_nodelet
+  LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+)
+install(DIRECTORY launch config rviz
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
+)
+install(FILES
+  nodelet_detection_hsv.xml
+  nodelet_solution.xml
+  nodelet_detection_yolo.xml
+  nodelet_solution_yolo.xml
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )
 

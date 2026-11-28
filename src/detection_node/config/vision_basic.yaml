@@ -1,0 +1,78 @@
+# One-click basic-demo parameters (basic sections 1-7).
+#
+# This file is loaded into the private namespace of BOTH detection_hsv and
+# solution.  Fields belonging to dynamic_reconfigure are consumed by the
+# generated server on startup; the three physical-size and EKF-radius fields
+# are consumed explicitly by solution.  Unknown keys are harmless for the
+# other node.
+#
+# Nodes subscribe to the standard names below; vision_basic.launch remaps them
+# to the camera namespace with the camera_ns launch argument.
+#   /hk_camera/image_raw/compressed
+#   /hk_camera/camera_info
+#   /hk_camera/image_pre_debug
+
+# ---------------------------------------------------------------- detection
+# Micro-noise filter (px^2).  Raise it in a dark/cluttered scene.
+min_area: 20
+
+# Red/orange HSV range (OpenCV H: 0..180)
+red_h_min: 5
+red_h_max: 45
+red_s_min: 75
+red_s_max: 255
+red_v_min: 75
+red_v_max: 255
+
+# Blue HSV range
+blue_h_min: 90
+blue_h_max: 111
+blue_s_min: 120
+blue_s_max: 255
+blue_v_min: 70
+blue_v_max: 255
+
+# Seven light-bar pairing criteria
+pair_min_len_ratio: 0.8
+pair_max_angle_diff: 10.0
+pair_same_tilt: true
+pair_max_gap_ratio: 5.0
+pair_min_long_angle: 80.0
+pair_max_edge_dy: 8.0
+pair_max_use: 1
+pair_min_mid_angle: 80.0
+
+# ---------------------------------------------------------------------- PnP
+armor_size_ratio: 3.0
+pnp_max_reproj: 2.0
+pnp_min_dist: 0.30
+pnp_max_dist: 8.0
+pnp_auto_size: true
+
+# Physical geometry (read by solution, not dynamic_reconfigure)
+armor_small_w: 0.120
+armor_large_w: 0.235
+armor_h: 0.058
+armor_tilt: 15.0
+ekf_armor_radius: 0.15
+
+# --------------------------------------------------------------- EKF / aim
+ekf_enable: true
+ekf_frame: ""
+aim_predict: true
+bullet_speed: 20.0
+ballistic_enable: false
+
+pre_debug_enable: true
+pre_debug_fps: 30.0
+predict_enable: true
+predict_track_dist: 0.60
+predict_track_angle: 110.0
+predict_hold_frames: 10
+predict_switch_ratio: 1.2
+predict_max_speed: 4.0
+predict_latency: 0.04
+q_accel_noise: 0.6
+q_yaw_accel_noise: 1.2
+r_meas_noise: 0.12
+r_yaw_noise: 0.12

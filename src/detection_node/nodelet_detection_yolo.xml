@@ -1,0 +1,7 @@
+<library path="lib/libdetection_yolo_nodelet">
+  <class name="detection_node/DetectionYoloNodelet"
+         type="DetectionYoloNodelet"
+         base_class_type="nodelet::Nodelet">
+    <description>YOLO armor detector as a nodelet</description>
+  </class>
+</library>

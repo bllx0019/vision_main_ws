@@ -1,0 +1,50 @@
+<launch>
+  <!-- HSV nodelet 链: 一个 manager, 检测 + 解算同进程
+
+       话题和参数同 vision_basic.launch
+       别和 vision_basic.launch 或 YOLO 链一起起
+       都会写 /detection_node/armor_detection 和 TF
+
+       用法:
+         roslaunch detection_node vision_basic_nodelet.launch use_blue:=false
+         roslaunch detection_node vision_basic_nodelet.launch \
+           use_sim_time:=true camera_ns:=/hk_camera_ca rviz:=false
+  -->
+  <arg name="use_sim_time" default="false"/>
+  <arg name="use_blue" default="false"/>
+  <arg name="camera_ns" default="/hk_camera"/>
+  <arg name="debug_image" default="$(arg camera_ns)/image_pre_debug"/>
+  <arg name="publish_ft" default="true"/>
+  <arg name="rviz" default="true"/>
+
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <node pkg="nodelet" type="nodelet" name="vision_nodelet_manager"
+        args="manager" output="screen"/>
+
+  <node pkg="nodelet" type="nodelet" name="detection_hsv_nodelet"
+        args="load detection_node/DetectionHsvNodelet vision_nodelet_manager"
+        output="screen">
+    <rosparam command="load"
+              file="$(find detection_node)/config/vision_basic.yaml"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <remap from="/hk_camera/image_raw/compressed"
+           to="$(arg camera_ns)/image_raw/compressed"/>
+  </node>
+
+  <node pkg="nodelet" type="nodelet" name="solution_nodelet"
+        args="load detection_node/SolutionNodelet vision_nodelet_manager"
+        output="screen">
+    <rosparam command="load"
+              file="$(find detection_node)/config/vision_basic.yaml"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <param name="image_topic" value="$(arg camera_ns)/image_raw/compressed"/>
+    <param name="publish_ft" value="$(arg publish_ft)"/>
+    <remap from="/hk_camera/camera_info" to="$(arg camera_ns)/camera_info"/>
+    <remap from="/hk_camera/image_pre_debug" to="$(arg debug_image)"/>
+  </node>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find detection_node)/rviz/vision_basic.rviz"
+        if="$(arg rviz)"/>
+</launch>

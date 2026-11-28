@@ -1,0 +1,44 @@
+<launch>
+  <!--
+    YOLO 一键: detection_yolo + solution_yolo + RViz
+
+    solution_yolo 发 /ft (detection/track/target/
+    debug image/marker 和 camera -> armor_<id>)
+    别和 vision_basic 一起起
+    都写 /detection_node/armor_detection 和 TF
+
+    用法:
+      roslaunch detection_node vision_yolo.launch use_blue:=true
+      roslaunch detection_node vision_yolo.launch \
+        use_sim_time:=true camera_ns:=/hk_camera_ca use_blue:=false
+      roslaunch detection_node vision_yolo.launch publish_ft:=false rviz:=false
+
+    话题:
+      <camera_ns>/image_yolo_debug       YOLO 框
+      <camera_ns>/image_yolo_pre_debug   YOLO + PnP + EKF HUD
+      /ft/detection|track|target|debug/image|debug/marker
+  -->
+  <arg name="use_sim_time" default="false"/>
+  <arg name="use_blue" default="true"/>
+  <arg name="camera_ns" default="/hk_camera"/>
+  <arg name="model_path"
+       default="$(find detection_node)/../../model/armor_fp32.onnx"/>
+  <arg name="pre_debug_enable" default="true"/>
+  <arg name="pre_debug_fps" default="30"/>
+  <arg name="publish_ft" default="true"/>
+  <arg name="rviz" default="true"/>
+
+  <include file="$(find detection_node)/launch/yolo_debug.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="use_blue"     value="$(arg use_blue)"/>
+    <arg name="camera_ns"    value="$(arg camera_ns)"/>
+    <arg name="model_path"   value="$(arg model_path)"/>
+    <arg name="pre_debug_enable" value="$(arg pre_debug_enable)"/>
+    <arg name="pre_debug_fps"    value="$(arg pre_debug_fps)"/>
+    <arg name="publish_ft"       value="$(arg publish_ft)"/>
+  </include>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find detection_node)/rviz/vision_basic.rviz"
+        if="$(arg rviz)"/>
+</launch>

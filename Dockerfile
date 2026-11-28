@@ -80,17 +80,19 @@ ENV HOME=/home/$USERNAME
 # Noetic 已 EOL，rosdep 默认会跳过它的发布数据，必须加 --include-eol-distros
 RUN rosdep update --include-eol-distros || echo "[warn] rosdep update (rosuser) ignoré (réseau)"
 
-# 注意：不要在这里预建 $HOME/catkin_ws。
-# 运行时 ros1.sh 会把宿主机工作区 bind mount 到 $HOME/catkin_ws，
+# 注意：不要在这里预建工作区目录。
+# 运行时 ros1.sh 会把宿主机工作区 bind mount 到 $HOME/<工作区目录名>（默认不是 catkin_ws），
 # 镜像内的同名目录会被完全遮蔽；若在镜像里建它，反而会让人误以为容器内自带 devel。
 RUN mkdir -p $HOME
 
 # Configuration du shell pour charger ROS automatiquement
 # 工作区用「条件 source」：构建过才加载，未构建时不报错。
-# 不能直接删掉这行——否则新开的 shell 只有 /opt/ros/noetic 环境，
-# rospack 找不到工作区里的包，roslaunch 会报 RLException。
+# 必须放在 source /opt/ros/noetic/setup.bash **之后**：
+# catkin 的 setup.sh 会先回滚上一份 setup 的环境，先源工作区再源 /opt 会把工作区
+# 从 ROS_PACKAGE_PATH 里抹掉（ros1.sh 里 source 过也没用，.bashrc 会再覆盖一次）。
+# 用通配符是因为挂载点目录名跟着工作区目录名走（vision_main_ws / VisionWork_for_DX27 ...）。
 RUN echo "source /opt/ros/noetic/setup.bash" >> $HOME/.bashrc && \
-    echo '[ -f $HOME/catkin_ws/devel/setup.bash ] && source $HOME/catkin_ws/devel/setup.bash' >> $HOME/.bashrc && \
+    echo 'for _ws in "$HOME"/*/devel/setup.bash; do [ -f "$_ws" ] && source "$_ws"; done' >> $HOME/.bashrc && \
     echo 'export PS1="\[\033[01;36m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ "' >> $HOME/.bashrc && \
     echo "export HUSKY_LMS1XX_ENABLED=1" >> $HOME/.bashrc && \
     echo 'alias depcheck="rosdep check --from-paths ~/catkin_ws/src --ignore-src"' >> $HOME/.bashrc && \

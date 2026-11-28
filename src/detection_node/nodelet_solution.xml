@@ -1,0 +1,7 @@
+<library path="lib/libsolution_nodelet">
+  <class name="detection_node/SolutionNodelet"
+         type="SolutionNodelet"
+         base_class_type="nodelet::Nodelet">
+    <description>HSV PnP/EKF solver as a nodelet</description>
+  </class>
+</library>

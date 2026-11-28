@@ -1,0 +1,37 @@
+<launch>
+  <arg name="use_sim_time" default="false"/>
+  <arg name="use_blue" default="true"/>
+  <arg name="camera_ns" default="/hk_camera"/>
+  <arg name="model_path"
+       default="$(find detection_node)/../../model/armor_fp32.onnx"/>
+  <arg name="pre_debug_enable" default="true"/>
+  <arg name="pre_debug_fps" default="30"/>
+  <arg name="publish_ft" default="true"/>
+  <arg name="input_width" default="640"/>
+  <arg name="input_height" default="480"/>
+  <arg name="pad_value" default="124"/>
+
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <node pkg="detection_node" type="detection_yolo" name="detection_yolo" output="screen">
+    <param name="model_path" value="$(arg model_path)"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <param name="input_width" value="$(arg input_width)"/>
+    <param name="input_height" value="$(arg input_height)"/>
+    <param name="pad_value" value="$(arg pad_value)"/>
+    <remap from="/hk_camera/image_raw/compressed"
+           to="$(arg camera_ns)/image_raw/compressed"/>
+  </node>
+
+  <node pkg="detection_node" type="solution_yolo" name="solution_yolo" output="screen">
+    <param name="pre_debug_enable" value="$(arg pre_debug_enable)"/>
+    <param name="pre_debug_fps" value="$(arg pre_debug_fps)"/>
+    <param name="image_topic" value="$(arg camera_ns)/image_raw/compressed"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <param name="publish_ft" value="$(arg publish_ft)"/>
+    <remap from="/hk_camera/camera_info"
+           to="$(arg camera_ns)/camera_info"/>
+    <remap from="/hk_camera/image_raw/compressed"
+           to="$(arg camera_ns)/image_raw/compressed"/>
+  </node>
+</launch>

@@ -1,0 +1,7 @@
+<library path="lib/libdetection_hsv_nodelet">
+  <class name="detection_node/DetectionHsvNodelet"
+         type="DetectionHsvNodelet"
+         base_class_type="nodelet::Nodelet">
+    <description>HSV armor detector as a nodelet</description>
+  </class>
+</library>

@@ -1,0 +1,7 @@
+<library path="lib/libsolution_yolo_nodelet">
+  <class name="detection_node/SolutionYoloNodelet"
+         type="SolutionYoloNodelet"
+         base_class_type="nodelet::Nodelet">
+    <description>YOLO PnP/EKF solver as a nodelet</description>
+  </class>
+</library>

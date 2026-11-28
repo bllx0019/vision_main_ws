@@ -1,0 +1,55 @@
+<launch>
+  <!-- detection_hsv -> solution
+
+       话题:
+         <camera_ns>/image_raw/compressed -> detection_hsv -> /detection_node/armor_detection
+         <camera_ns>/camera_info, /tf       -> solution
+         solution -> <camera_ns>/image_pre_debug, /ft/*
+
+       这是 HSV 底层链路
+       一键起用 vision_basic.launch
+       YOLO 用 vision_yolo.launch
+  -->
+
+  <arg name="use_sim_time"        default="false"/>
+  <arg name="use_blue"            default="false"/>
+  <arg name="camera_ns"           default="/hk_camera"/>
+  <arg name="pre_debug_enable"    default="true"/>
+  <arg name="pre_debug_fps"       default="30"/>
+  <arg name="predict_enable"      default="true"/>
+  <arg name="predict_hold_frames" default="10"/>
+  <arg name="predict_switch_ratio" default="1.2"/>
+  <arg name="q_accel_noise"       default="0.6"/>
+  <arg name="q_yaw_accel_noise"   default="1.2"/>
+  <arg name="bullet_speed"        default="20.0"/>
+  <arg name="image_topic"         default="$(arg camera_ns)/image_raw/compressed"/>
+  <arg name="debug_image"         default="$(arg camera_ns)/image_pre_debug"/>
+  <arg name="publish_ft"          default="true"/>
+
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <node pkg="detection_node" type="detection_hsv" name="detection_hsv" output="screen">
+    <rosparam command="load"
+              file="$(find detection_node)/config/vision_basic.yaml"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <remap from="/hk_camera/image_raw/compressed" to="$(arg image_topic)"/>
+  </node>
+
+  <node pkg="detection_node" type="solution" name="solution" output="screen">
+    <rosparam command="load"
+              file="$(find detection_node)/config/vision_basic.yaml"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <param name="pre_debug_enable"    value="$(arg pre_debug_enable)"/>
+    <param name="pre_debug_fps"       value="$(arg pre_debug_fps)"/>
+    <param name="predict_enable"      value="$(arg predict_enable)"/>
+    <param name="predict_hold_frames" value="$(arg predict_hold_frames)"/>
+    <param name="predict_switch_ratio" value="$(arg predict_switch_ratio)"/>
+    <param name="q_accel_noise" value="$(arg q_accel_noise)"/>
+    <param name="q_yaw_accel_noise" value="$(arg q_yaw_accel_noise)"/>
+    <param name="bullet_speed"        value="$(arg bullet_speed)"/>
+    <param name="image_topic"         value="$(arg image_topic)"/>
+    <param name="publish_ft"          value="$(arg publish_ft)"/>
+    <remap from="/hk_camera/camera_info" to="$(arg camera_ns)/camera_info"/>
+    <remap from="/hk_camera/image_pre_debug" to="$(arg debug_image)"/>
+  </node>
+</launch>

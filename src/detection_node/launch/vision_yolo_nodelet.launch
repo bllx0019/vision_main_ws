@@ -1,0 +1,67 @@
+<launch>
+  <!-- YOLO nodelet 链: 检测和解算都做成 nodelet
+
+       话题和参数同 vision_yolo.launch
+       起两个 manager: detection_yolo 要 OpenCV 5.1,
+       solution_yolo 要 ROS cv_bridge/OpenCV 4.2
+       别和 vision_basic_nodelet.launch 一起起
+       都会写 /detection_node/armor_detection 和 TF
+
+       用法:
+         roslaunch detection_node vision_yolo_nodelet.launch use_blue:=true
+         roslaunch detection_node vision_yolo_nodelet.launch \
+           use_sim_time:=true camera_ns:=/hk_camera_ca rviz:=false
+  -->
+  <arg name="use_sim_time" default="false"/>
+  <arg name="use_blue" default="true"/>
+  <arg name="camera_ns" default="/hk_camera"/>
+  <arg name="model_path"
+       default="$(find detection_node)/../../model/armor_fp32.onnx"/>
+  <arg name="pre_debug_enable" default="true"/>
+  <arg name="pre_debug_fps" default="30"/>
+  <arg name="publish_ft" default="true"/>
+  <arg name="rviz" default="true"/>
+  <arg name="input_width" default="640"/>
+  <arg name="input_height" default="480"/>
+  <arg name="pad_value" default="124"/>
+
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <!-- 让 YOLO 检测器单独一个 manager
+       它链 OpenCV 5.1, solution_yolo 用 cv_bridge/OpenCV 4.2
+       塞进一个进程可能绑错 OpenCV ABI -->
+  <node pkg="nodelet" type="nodelet" name="yolo_detector_manager"
+        args="manager" output="screen"/>
+
+  <node pkg="nodelet" type="nodelet" name="detection_yolo_nodelet"
+        args="load detection_node/DetectionYoloNodelet yolo_detector_manager"
+        output="screen">
+    <param name="model_path" value="$(arg model_path)"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <param name="input_width" value="$(arg input_width)"/>
+    <param name="input_height" value="$(arg input_height)"/>
+    <param name="pad_value" value="$(arg pad_value)"/>
+    <remap from="/hk_camera/image_raw/compressed"
+           to="$(arg camera_ns)/image_raw/compressed"/>
+  </node>
+
+  <node pkg="nodelet" type="nodelet" name="yolo_solution_manager"
+        args="manager" output="screen"/>
+
+  <node pkg="nodelet" type="nodelet" name="solution_yolo_nodelet"
+        args="load detection_node/SolutionYoloNodelet yolo_solution_manager"
+        output="screen">
+    <param name="pre_debug_enable" value="$(arg pre_debug_enable)"/>
+    <param name="pre_debug_fps" value="$(arg pre_debug_fps)"/>
+    <param name="image_topic" value="$(arg camera_ns)/image_raw/compressed"/>
+    <param name="use_blue" value="$(arg use_blue)"/>
+    <param name="publish_ft" value="$(arg publish_ft)"/>
+    <remap from="/hk_camera/camera_info" to="$(arg camera_ns)/camera_info"/>
+    <remap from="/hk_camera/image_raw/compressed"
+           to="$(arg camera_ns)/image_raw/compressed"/>
+  </node>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find detection_node)/rviz/vision_basic.rviz"
+        if="$(arg rviz)"/>
+</launch>

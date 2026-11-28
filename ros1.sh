@@ -195,6 +195,15 @@ fi
 
 ensure_container_ws
 
+# 旧镜像的 ~/.bashrc 写死的是 ~/catkin_ws（与实际挂载点不符），
+# 而 .bashrc 里的 "source /opt/ros/noetic/setup.bash" 会把工作区从 ROS_PACKAGE_PATH 里抹掉
+# （catkin 的 setup.sh 会先回滚上一份 setup 的环境），结果新终端里 rosrun/rospack 找不到包。
+# 这里幂等地补一行：在 /opt 之后按通配符加载任意工作区。
+if ! docker exec "$NAME" bash -c 'grep -q "for _ws in" "$HOME/.bashrc"' 2>/dev/null; then
+    printf '%s\n' 'for _ws in "$HOME"/*/devel/setup.bash; do [ -f "$_ws" ] && source "$_ws"; done' \
+        | docker exec -i "$NAME" bash -c 'tee -a "$HOME/.bashrc" >/dev/null'
+fi
+
 # ---------- 8. 进入终端 ----------
 exec docker exec -it -w "$CWS" -e "ROS_WS_PATH=$CWS" "$NAME" bash -lc '
     source /opt/ros/noetic/setup.bash
