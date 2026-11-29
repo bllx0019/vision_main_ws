@@ -1,65 +1,226 @@
 Panels:
   - Class: rviz/Displays
+    Help Height: 70
     Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Global Options1
+        - /Status1
+        - /TF1
+        - /TF1/Frames1
+      Splitter Ratio: 0.5323529243469238
+    Tree Height: 677
   - Class: rviz/Views
+    Expanded:
+      - /Current View1
     Name: Views
+    Splitter Ratio: 0.5
+Preferences:
+  PromptSaveOnExit: true
+Toolbars:
+  toolButtonStyle: 2
 Visualization Manager:
   Class: ""
   Displays:
     - Class: rviz/TF
-      Name: TF
       Enabled: true
-      Marker Scale: 0.3
+      Filter (blacklist): ""
+      Filter (whitelist): ""
+      Frame Timeout: 15
+      Frames:
+        All Enabled: true
+        armor_0:
+          Value: true
+        armor_1:
+          Value: true
+        armor_2:
+          Value: true
+        armor_pred_0:
+          Value: true
+        armor_pred_1:
+          Value: true
+        armor_pred_2:
+          Value: true
+        armor_pred_3:
+          Value: true
+        armor_pred_lost:
+          Value: true
+        base_link:
+          Value: true
+        camera2_optical_frame:
+          Value: true
+        camera_link:
+          Value: true
+        camera_optical_frame:
+          Value: true
+        gimbal_imu:
+          Value: true
+        left_back_pivot:
+          Value: true
+        left_back_wheel:
+          Value: true
+        left_friction_wheel:
+          Value: true
+        left_front_pivot:
+          Value: true
+        left_front_wheel:
+          Value: true
+        odom:
+          Value: true
+        pitch:
+          Value: true
+        right_back_pivot:
+          Value: true
+        right_back_wheel:
+          Value: true
+        right_friction_wheel:
+          Value: true
+        right_front_pivot:
+          Value: true
+        right_front_wheel:
+          Value: true
+        supply_frame:
+          Value: true
+        trigger:
+          Value: true
+        wireless_frame:
+          Value: true
+        yaw:
+          Value: true
+      Marker Alpha: 1
+      Marker Scale: 0.30000001192092896
+      Name: TF
       Show Arrows: true
       Show Axes: true
       Show Names: true
-      Frame Timeout: 15
+      Tree:
+        armor_pred_lost:
+          armor_pred_1:
+            {}
+          armor_pred_3:
+            {}
+        base_link:
+          {}
+        left_back_pivot:
+          {}
+        left_back_wheel:
+          {}
+        left_friction_wheel:
+          {}
+        left_front_pivot:
+          {}
+        left_front_wheel:
+          {}
+        odom:
+          armor_pred_0:
+            {}
+          armor_pred_2:
+            {}
+        pitch:
+          camera2_optical_frame:
+            {}
+          camera_link:
+            {}
+          camera_optical_frame:
+            armor_0:
+              {}
+            armor_1:
+              {}
+            armor_2:
+              {}
+          gimbal_imu:
+            {}
+        right_back_pivot:
+          {}
+        right_back_wheel:
+          {}
+        right_friction_wheel:
+          {}
+        right_front_pivot:
+          {}
+        right_front_wheel:
+          {}
+        trigger:
+          {}
+        yaw:
+          supply_frame:
+            {}
+          wireless_frame:
+            {}
       Update Interval: 0
-      Frame: All Enabled
+      Value: true
     - Class: rviz/Image
-      Name: solution_debug
-      Enabled: true
-      Image Topic: /hk_camera/image_pre_debug
-      Transport Hint: raw
-      Queue Size: 1
-    - Class: rviz/Image
-      Name: yolo_debug
-      Enabled: true
-      Image Topic: /hk_camera/image_yolo_debug
-      Transport Hint: raw
-      Queue Size: 1
-    - Class: rviz/Image
-      Name: ft_debug
       Enabled: true
       Image Topic: /ft/debug/image
-      Transport Hint: raw
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: solution_debug
+      Normalize Range: true
       Queue Size: 1
+      Transport Hint: raw
+      Unreliable: false
+      Value: true
+    - Class: rviz/Image
+      Enabled: true
+      Image Topic: /hk_camera/image_yolo_debug
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: yolo_debug
+      Normalize Range: true
+      Queue Size: 1
+      Transport Hint: raw
+      Unreliable: false
+      Value: true
+    - Class: rviz/Image
+      Enabled: true
+      Image Topic: /ft/debug/image
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: ft_debug
+      Normalize Range: true
+      Queue Size: 1
+      Transport Hint: raw
+      Unreliable: false
+      Value: true
     - Class: rviz/Marker
-      Name: ft_prediction
       Enabled: true
       Marker Topic: /ft/debug/marker
+      Name: ft_prediction
+      Namespaces:
+        {}
       Queue Size: 100
-    - Class: rviz/Grid
-      Name: Grid
-      Enabled: true
+      Value: true
+    - Alpha: 0.5
       Cell Size: 0.5
+      Class: rviz/Grid
       Color: 160; 160; 164
-      Line Style: Lines
-      Line Width: 0.03
+      Enabled: true
+      Line Style:
+        Line Width: 0.029999999329447746
+        Value: Lines
+      Name: Grid
+      Normal Cell Count: 0
       Offset:
         X: 0
         Y: 0
         Z: 0
       Plane: XY
+      Plane Cell Count: 10
       Reference Frame: <Fixed Frame>
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
+    Default Light: true
     Fixed Frame: odom
     Frame Rate: 30
   Name: root
   Tools:
     - Class: rviz/Interact
+      Hide Inactive Objects: true
     - Class: rviz/MoveCamera
     - Class: rviz/Select
     - Class: rviz/Measure
@@ -67,18 +228,41 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 2
+      Distance: 1.6843045949935913
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Field of View: 0.7853981852531433
       Focal Point:
-        X: 0
-        Y: 0
-        Z: 1
+        X: -0.32495927810668945
+        Y: -0.033125318586826324
+        Z: 0.2098720371723175
+      Focal Shape Fixed Size: true
+      Focal Shape Size: 0.05000000074505806
+      Invert Z Axis: false
       Name: Current View
-      Pitch: 0.4
+      Near Clip Distance: 0.009999999776482582
+      Pitch: 0.13520298898220062
       Target Frame: <Fixed Frame>
-      Yaw: 0.8
+      Yaw: 1.5168235301971436
     Saved: ~
 Window Geometry:
-  Height: 900
-  Width: 1600
-  X: 60
-  Y: 60
+  Displays:
+    collapsed: false
+  Height: 894
+  Hide Left Dock: false
+  Hide Right Dock: false
+  QMainWindow State: 000000ff00000000fd00000002000000000000014000000328fc0200000004fb0000001c0073006f006c007500740069006f006e005f00640065006200750067010000003b000000bd0000001600fffffffb0000001000660074005f0064006500620075006701000000fe000000ba0000001600fffffffb000000140079006f006c006f005f0064006500620075006701000001be000000bd0000001600fffffffb0000000a005600690065007700730100000281000000e2000000a000ffffff000000010000015600000328fc0200000001fb000000100044006900730070006c00610079007302000005250000009b00000158000003280000056a0000032800000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  Views:
+    collapsed: false
+  Width: 1712
+  X: 0
+  Y: 32
+  ft_debug:
+    collapsed: false
+  solution_debug:
+    collapsed: false
+  yolo_debug:
+    collapsed: false

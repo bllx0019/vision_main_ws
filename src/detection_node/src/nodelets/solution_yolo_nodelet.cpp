@@ -203,6 +203,11 @@ struct ArmorTrack3D {
     double obs_prev_theta = 0.0;
     ros::Time obs_prev_stamp;
 
+    // 最近两帧 PnP 的短时运动
+    bool meas_motion_valid = false;
+    cv::Vec3d v_meas;
+    double omega_meas = 0.0;
+
     // 当前帧观测缓存
     int det_index = -1;
     bool has_meas = false;
@@ -354,9 +359,9 @@ static bool LookupTf3(const string& parent, const string& child,
     geometry_msgs::TransformStamped ts;
     try {
         try {
-            ts = g_tf_buffer->lookupTransform(parent, child, stamp, ros::Duration(0.005));
+            ts = g_tf_buffer->lookupTransform(parent, child, stamp, ros::Duration(0.0));
         } catch (const tf2::TransformException&) {
-            ts = g_tf_buffer->lookupTransform(parent, child, ros::Time(0), ros::Duration(0.005));
+            ts = g_tf_buffer->lookupTransform(parent, child, ros::Time(0), ros::Duration(0.0));
         }
     } catch (const tf2::TransformException&) {
         return false;
@@ -837,6 +842,32 @@ static void TrackUpdate(ArmorTrack3D& s, const cv::Vec3d& p, double theta,
     const double r = std::max(0.06, std::min(0.35, s.radius));
     const double th = s.x.at<double>(6);
     const cv::Vec3d du = s.e1 * (-std::sin(th)) + s.e2 * std::cos(th);
+
+    // 短时观测速度: p 是板中心, 观测速度包含圆弧项
+    // 状态 v 只存平移, 预测时再叠圆弧
+    if (s.obs_prev_valid && !s.obs_prev_stamp.isZero()) {
+        const double dt_m = (stamp - s.obs_prev_stamp).toSec();
+        const cv::Vec3d dp_m = p - s.obs_prev_p;
+        const double dth_m = WrapPi3(theta - s.obs_prev_theta);
+        if (dt_m > 0.03 && dt_m < 0.20 && Len3(dp_m) < 0.20 &&
+            std::fabs(dth_m) < 0.80) {
+            const cv::Vec3d v_armor = dp_m / dt_m;
+            const double om_m = dth_m / dt_m;
+            const double th_mid = WrapPi3(s.obs_prev_theta + dth_m * 0.5);
+            const cv::Vec3d du_mid = s.e1 * (-std::sin(th_mid)) + s.e2 * std::cos(th_mid);
+            const cv::Vec3d v_trans = v_armor - du_mid * (r * om_m);
+            if (Len3(v_trans) < g_predict_max_speed * 1.5 && std::fabs(om_m) < 15.0) {
+                if (!s.meas_motion_valid) {
+                    s.v_meas = v_trans;
+                    s.omega_meas = om_m;
+                } else {
+                    s.v_meas = s.v_meas * 0.55 + v_trans * 0.45;
+                    s.omega_meas = s.omega_meas * 0.55 + om_m * 0.45;
+                }
+                s.meas_motion_valid = true;
+            }
+        }
+    }
     const cv::Vec3d h(s.x.at<double>(0), s.x.at<double>(1), s.x.at<double>(2));
 
     cv::Mat H = cv::Mat::zeros(kMeasN, kStateN, CV_64F);
@@ -894,6 +925,14 @@ static void TrackUpdate(ArmorTrack3D& s, const cv::Vec3d& p, double theta,
         s.x.at<double>(3) = v[0];
         s.x.at<double>(4) = v[1];
         s.x.at<double>(5) = v[2];
+    }
+
+    // 短时观测比 EKF 的旧速度可靠
+    if (s.meas_motion_valid) {
+        s.x.at<double>(3) = s.v_meas[0];
+        s.x.at<double>(4) = s.v_meas[1];
+        s.x.at<double>(5) = s.v_meas[2];
+        s.x.at<double>(7) = s.omega_meas;
     }
 
     if (std::isnan(s.x.at<double>(0)) || std::isnan(s.P.at<double>(0, 0)))
@@ -1300,7 +1339,8 @@ static void UpdatePrediction3D(const DetectionFrame& f, const ros::Time& receive
             t.e2 = e2;
 
             if (jump) {
-                TrackReset(t, o.p_F, o.theta, stamp, true, true);
+                // 换板时保留旧速度会把新板往旧方向带
+                TrackReset(t, o.p_F, o.theta, stamp, !board_switch, !board_switch);
                 ++pf.resets;
                 if (board_switch) ++pf.switches;
             } else if (outlier) {
@@ -1729,7 +1769,8 @@ static void cfgCallback(detection_node::detectionConfig& cfg, uint32_t) {
 static void DetectionCallback(const detection_node::ArmorDetection::ConstPtr& msg) {
     DetectionFrame f;
     f.header = msg->header;
-    f.received = msg->header.stamp;
+    f.received = ros::Time::now();
+    if (f.received.isZero()) f.received = msg->header.stamp;
     if (f.received.isZero()) return;
 
     f.bars.resize(msg->light_bars.size());

@@ -68,6 +68,9 @@ static double g_avg_ms = 0.0;           // 指数滑动平均耗时
 static long g_timed_frames = 0;
 static ros::Publisher g_pub_det;
 static ros::Publisher g_pub_debug;
+static bool g_debug_enable = true;  // 调试图总开关
+static double g_debug_fps = 10.0;   // 调试图限频, 0 表示每帧
+static ros::Time g_last_debug_stamp;
 
 // 类别到大小装甲板
 // 0/1/6/7/8 当大板, 2/3/4/5 当小板
@@ -215,7 +218,15 @@ static void ImageCallback(const sensor_msgs::CompressedImage::ConstPtr& msg) {
     const double t_start = static_cast<double>(cv::getTickCount());
     cv::Mat raw(1, static_cast<int>(msg->data.size()), CV_8U,
                 const_cast<uint8_t*>(msg->data.data()));
-    cv::Mat img = cv::imdecode(raw, cv::IMREAD_COLOR);
+    // 720p 原图先按 1/2 解码
+    // 模型输入本来就是 640x480, 解码到 640x360 后再缩放到画布
+    // 网络看到的像素和全解码再 resize 基本一致, 但省掉一次全尺寸解码
+    int decode_scale = 2;
+    cv::Mat img = cv::imdecode(raw, cv::IMREAD_REDUCED_COLOR_2);
+    if (img.empty() || img.cols * 2 < 640) {
+        decode_scale = 1;
+        img = cv::imdecode(raw, cv::IMREAD_COLOR);
+    }
     if (img.empty()) return;
 
     if (!g_model_ok) {
@@ -231,17 +242,19 @@ static void ImageCallback(const sensor_msgs::CompressedImage::ConstPtr& msg) {
     // scale/pad 存进 g_pre, 后面反算角点和 HUD 都用这一份
     const int W = g_pre.input_w;
     const int H = g_pre.input_h;
-    const float scale = std::min(static_cast<float>(W) / img.cols,
-                                 static_cast<float>(H) / img.rows);
-    const int nw = std::max(1, static_cast<int>(std::round(img.cols * scale)));
-    const int nh = std::max(1, static_cast<int>(std::round(img.rows * scale)));
+    const int orig_w = img.cols * decode_scale;
+    const int orig_h = img.rows * decode_scale;
+    const float scale = std::min(static_cast<float>(W) / orig_w,
+                                 static_cast<float>(H) / orig_h);
+    const int nw = std::max(1, static_cast<int>(std::round(orig_w * scale)));
+    const int nh = std::max(1, static_cast<int>(std::round(orig_h * scale)));
     const int px = (W - nw) / 2;
     const int py = (H - nh) / 2;
     g_pre.scale = scale;
     g_pre.pad_x = px;
     g_pre.pad_y = py;
-    g_pre.orig_w = img.cols;
-    g_pre.orig_h = img.rows;
+    g_pre.orig_w = orig_w;
+    g_pre.orig_h = orig_h;
 
     cv::Mat canvas(H, W, CV_8UC3, cv::Scalar(g_pre.pad_value, g_pre.pad_value,
                                             g_pre.pad_value));
@@ -337,9 +350,22 @@ static void ImageCallback(const sensor_msgs::CompressedImage::ConstPtr& msg) {
                          return a.score > b.score;
                      });
 
-    PublishDetection(dets, msg->header, img.size());
+    PublishDetection(dets, msg->header, cv::Size(orig_w, orig_h));
 
-    cv::Mat dbg = img.clone();
+    // 调试图只给有订阅者的时候画
+    // 画框/putText/序列化会吃掉几毫秒, 30fps 时不能每帧都做
+    bool draw_debug = g_debug_enable && g_pub_debug.getNumSubscribers() > 0;
+    if (draw_debug && g_debug_fps > 0.0) {
+        const double period = 1.0 / g_debug_fps;
+        const double d = (msg->header.stamp - g_last_debug_stamp).toSec();
+        if (!g_last_debug_stamp.isZero() && d >= 0.0 && d < period) draw_debug = false;
+    }
+    if (!draw_debug) return;
+    g_last_debug_stamp = msg->header.stamp;
+
+    cv::Mat dbg;
+    if (decode_scale > 1) cv::resize(img, dbg, cv::Size(g_pre.orig_w, g_pre.orig_h));
+    else dbg = img.clone();
     for (size_t i = 0; i < dets.size(); ++i) {
         const Candidate& d = dets[i];
         vector<cv::Point> pts;
@@ -398,6 +424,8 @@ int main(int argc, char** argv) {
     pnh.param("input_width", g_pre.input_w, 640);
     pnh.param("input_height", g_pre.input_h, 480);
     pnh.param("pad_value", g_pre.pad_value, 124);
+    pnh.param("debug_enable", g_debug_enable, true);
+    pnh.param("debug_fps", g_debug_fps, 10.0);
     if (g_pre.input_w <= 0 || g_pre.input_h <= 0) {
         g_pre.input_w = 640;
         g_pre.input_h = 480;
